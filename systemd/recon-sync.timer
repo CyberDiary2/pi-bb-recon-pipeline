@@ -1,0 +1,12 @@
+[Unit]
+Description=Timer for BBRecon: sync programs daily
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+Persistent=true
+RandomizedDelaySec=10m
+AccuracySec=1min
+Unit=recon-sync.service
+
+[Install]
+WantedBy=timers.target

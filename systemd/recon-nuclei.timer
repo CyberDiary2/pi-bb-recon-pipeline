@@ -1,0 +1,12 @@
+[Unit]
+Description=Timer for BBRecon: nuclei scans four times daily
+
+[Timer]
+OnCalendar=*-*-* 02,08,14,20:20:00
+Persistent=true
+RandomizedDelaySec=10m
+AccuracySec=1min
+Unit=recon-nuclei.service
+
+[Install]
+WantedBy=timers.target

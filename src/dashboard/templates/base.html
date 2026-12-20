@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}BBRecon{% endblock %} · BBRecon</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="{{ url_for('overview') }}"><span class="brand-mark">◈</span> BBRecon</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="{{ url_for('overview') }}" class="{% if request.endpoint == 'overview' %}active{% endif %}">Overview</a>
+        <a href="{{ url_for('programs') }}" class="{% if request.endpoint in ('programs', 'program_detail') %}active{% endif %}">Programs</a>
+        <a href="{{ url_for('subdomains') }}" class="{% if request.endpoint in ('subdomains', 'asset_detail') %}active{% endif %}">Subdomains</a>
+        <a href="{{ url_for('findings') }}" class="{% if request.endpoint == 'findings' %}active{% endif %}">CVEs / findings</a>
+        <a href="{{ url_for('events') }}" class="{% if request.endpoint == 'events' %}active{% endif %}">Events</a>
+      </nav>
+      <form class="global-search" action="{{ url_for('search') }}" method="get" role="search">
+        <input type="search" name="q" value="{{ q if q is defined else '' }}" placeholder="Search programs, subdomain, CVE, tech…" aria-label="Global search">
+        <button type="submit">Search</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="wrap footer">
+    <span>BBRecon local dashboard · read-only</span>
+    <span>DB: <code>{{ DB_PATH_STR }}</code></span>
+    <span>{{ now_utc.strftime('%Y-%m-%d %H:%M UTC') }}</span>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,12 @@
+[Unit]
+Description=Timer for BBRecon: ingest CT output every 10 minutes
+
+[Timer]
+OnCalendar=*:0/10
+Persistent=true
+OnBootSec=90s
+AccuracySec=30s
+Unit=recon-ingest.service
+
+[Install]
+WantedBy=timers.target

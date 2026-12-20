@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}{{ asset.host }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ url_for('subdomains') }}">Subdomains</a> / {{ asset.host }}</p>
+<div class="page-head">
+  <div>
+    <h1 class="mono">{{ asset.host }}
+      <span class="badge status-{{ asset.status|status_class }}">{{ asset.status }}</span>
+    </h1>
+    <p class="muted">First seen {{ asset.first_seen }} · last seen {{ asset.last_seen }} · last checked {{ asset.last_checked or 'never' }}</p>
+  </div>
+  <div class="head-actions">
+    {% if asset.http_url %}<a class="button-link" href="{{ asset.http_url }}" target="_blank" rel="noopener noreferrer">Open HTTP URL ↗</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel">
+    <h2>HTTP snapshot</h2>
+    <dl class="kv">
+      <dt>URL</dt><dd>{% if asset.http_url %}<a href="{{ asset.http_url }}" target="_blank" rel="noopener noreferrer">{{ asset.http_url }}</a>{% else %}—{% endif %}</dd>
+      <dt>Status</dt><dd>{{ asset.http_status or '—' }}</dd>
+      <dt>Title</dt><dd>{{ asset.http_title or '—' }}</dd>
+      <dt>Server</dt><dd>{{ asset.http_server or '—' }}</dd>
+      <dt>Content length</dt><dd>{{ asset.http_content_length if asset.http_content_length is not none else '—' }}</dd>
+      <dt>Technology</dt><dd>{% if asset.http_tech %}<div class="pill-row">{% for t in asset.http_tech|json_list %}<span class="pill">{{ t }}</span>{% endfor %}</div>{% else %}—{% endif %}</dd>
+      <dt>TLS issuer</dt><dd>{{ asset.tls_issuer or '—' }}</dd>
+      <dt>TLS not after</dt><dd>{{ asset.tls_not_after or '—' }}</dd>
+      <dt>CDN / WAF</dt><dd>{{ asset.cdn or '—' }} / {{ asset.waf or '—' }}</dd>
+      <dt>Resolved IPs</dt><dd>{% if asset.resolved_ips %}{{ asset.resolved_ips|json_list|join(', ') }}{% else %}—{% endif %}</dd>
+      <dt>Nuclei last run</dt><dd>{{ asset.last_nuclei_at or 'never' }}</dd>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <h2>Scope &amp; discovery</h2>
+    <h3>Programs</h3>
+    {% if programs %}
+      <ul class="plain-list">
+      {% for p in programs %}
+        <li><a href="{{ url_for('program_detail', pid=p.id) }}">{{ p.name }}</a> <span class="muted small">{{ p.platform }}{% if p.active %} · active{% endif %}</span></li>
+      {% endfor %}
+      </ul>
+    {% else %}<p class="muted">No program mapping.</p>{% endif %}
+    <h3>Sources</h3>
+    {% if sources %}
+      <div class="pill-row">
+      {% for s in sources %}<span class="pill">{{ s.source }} <span class="muted small">{{ s.first_seen }} → {{ s.last_seen }}</span></span>{% endfor %}
+      </div>
+    {% else %}<p class="muted">No source metadata.</p>{% endif %}
+    <h3>Cisco Umbrella Investigate</h3>
+    {% if umbrella %}
+      <dl class="kv">
+        <dt>First seen (Umbrella)</dt><dd>{{ umbrella.first_seen_iso or '—' }}</dd>
+        <dt>Security categories</dt><dd>{% if umbrella.security_categories %}<div class="pill-row">{% for c in umbrella.security_categories|json_list %}<span class="pill">{{ c }}</span>{% endfor %}</div>{% else %}none{% endif %}</dd>
+        <dt>Fetched</dt><dd>{{ umbrella.fetched_at }}</dd>
+      </dl>
+    {% else %}<p class="muted">Not supplied by Umbrella (only populated for hosts returned from the Investigate API).</p>{% endif %}
+    {% if asset.notes %}<h3>Notes</h3><p>{{ asset.notes }}</p>{% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <h2>DNS records</h2>
+  {% if dns_records %}
+  <div class="table-scroll">
+  <table class="data compact">
+    <thead><tr><th>Type</th><th>Value</th><th>Active</th><th>First seen</th><th>Last seen</th></tr></thead>
+    <tbody>
+    {% for r in dns_records %}
+      <tr class="{{ '' if r.active else 'dim' }}">
+        <td><span class="pill">{{ r.rtype }}</span></td>
+        <td class="mono small wrap">{{ r.value }}</td>
+        <td>{% if r.active %}yes{% else %}no{% endif %}</td>
+        <td class="small nowrap">{{ r.first_seen }}</td>
+        <td class="small nowrap">{{ r.last_seen }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="muted">No DNS records stored yet. Run <code>pipeline.py enrich</code>.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>Findings ({{ findings|length }})</h2>
+  {% if findings %}
+  <div class="table-scroll">
+  <table class="data compact">
+    <thead><tr><th>Severity</th><th>CVE</th><th>Template / name</th><th>Matched at</th><th>Extracted</th><th>First seen</th></tr></thead>
+    <tbody>
+    {% for f in findings %}
+      <tr>
+        <td><span class="badge sev-{{ f.severity|sev_class }}">{{ f.severity }}</span></td>
+        <td class="small">{% if f.cve_id %}{% for cve in f.cve_id.split(',') %}<a href="https://nvd.nist.gov/vuln/detail/{{ cve|trim }}" target="_blank" rel="noopener noreferrer">{{ cve|trim }}</a>{% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}—{% endif %}</td>
+        <td><code>{{ f.template_id }}</code><br><span class="small">{{ f.name }}</span></td>
+        <td class="small wrap">{{ f.matched_at }}</td>
+        <td class="small wrap">{{ f.extracted or '—' }}</td>
+        <td class="small nowrap">{{ f.first_seen }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="muted">No findings on this host yet.</p>{% endif %}
+</section>
+
+{% if snapshots|length > 1 %}
+<section class="panel">
+  <h2>HTTP history ({{ snapshots|length }})</h2>
+  <div class="table-scroll">
+  <table class="data compact">
+    <thead><tr><th>Checked (UTC)</th><th>Status</th><th>Title</th><th>Server</th><th>Tech</th><th>TLS issuer</th><th>CDN / WAF</th></tr></thead>
+    <tbody>
+    {% for s in snapshots %}
+      <tr>
+        <td class="small nowrap">{{ s.checked_at }}</td>
+        <td class="num">{{ s.status_code or '—' }}</td>
+        <td>{{ s.title or '—' }}</td>
+        <td class="small">{{ s.server or '—' }}</td>
+        <td class="small">{% if s.tech %}{{ s.tech|json_list|join(' · ') }}{% else %}—{% endif %}</td>
+        <td class="small">{{ s.tls_issuer or '—' }}</td>
+        <td class="small">{{ s.cdn or '—' }} / {{ s.waf or '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+{% if ports %}
+<section class="panel">
+  <h2>Ports</h2>
+  <div class="pill-row">{% for p in ports %}<span class="pill">{{ p.port }}{% if p.service %} · {{ p.service }}{% endif %}</span>{% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>Events for this host</h2>
+  {% include "_event_table.html" with context %}
+</section>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Search everything</h1>
+    <p class="muted">One query across programs, scopes, assets, findings, CVE IDs, technologies and HTTP titles.</p>
+  </div>
+</div>
+
+<form class="big-search" action="{{ url_for('search') }}" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="CVE-2024-3400 · api.example.com · wordpress · nginx" autofocus>
+  <button type="submit">Search</button>
+</form>
+
+{% if q %}
+  {% for note in notes %}<p class="notice">{{ note }}</p>{% endfor %}
+  <p class="muted">Showing matches for <strong>{{ q }}</strong>:
+    {{ program_results|length }} program(s), {{ asset_results|length }} asset(s), {{ finding_results|length }} finding(s).</p>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Programs ({{ program_results|length }})</h2>
+      <a href="{{ url_for('programs', q=q) }}">Open in program search →</a>
+    </div>
+    {% if program_results %}
+    <div class="table-scroll">
+    <table class="data compact">
+      <thead><tr><th>Program</th><th>Platform</th><th>State</th><th>Scopes</th><th>Assets</th><th>Findings</th><th>Sample scope apexes</th></tr></thead>
+      <tbody>
+      {% for p in program_results %}
+        <tr>
+          <td><a class="strong-link" href="{{ url_for('program_detail', pid=p.id) }}">{{ p.name }}</a>{% if p.url %}<br><span class="small muted">{{ p.url }}</span>{% endif %}</td>
+          <td>{{ p.platform }}</td>
+          <td>{% if p.active %}<span class="badge active">active</span>{% else %}<span class="badge inactive">inactive</span>{% endif %}</td>
+          <td class="num">{{ p.scope_count }}</td>
+          <td class="num">{{ p.asset_count }}</td>
+          <td class="num">{{ p.finding_count }}</td>
+          <td class="small"><code>{{ p.sample_scopes or '—' }}</code></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}<p class="muted">No programs matched.</p>{% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Subdomains / assets ({{ asset_results|length }})</h2>
+      <a href="{{ url_for('subdomains', q=q) }}">Open in subdomain search →</a>
+    </div>
+    {% if asset_results %}
+    <div class="table-scroll">
+    <table class="data compact">
+      <thead><tr><th>Host</th><th>Status</th><th>HTTP</th><th>Title</th><th>Tech</th><th>Programs</th></tr></thead>
+      <tbody>
+      {% for a in asset_results %}
+        <tr>
+          <td><a href="{{ url_for('asset_detail', aid=a.id) }}">{{ a.host }}</a></td>
+          <td><span class="badge status-{{ a.status|status_class }}">{{ a.status }}</span></td>
+          <td class="num">{{ a.http_status or '—' }}</td>
+          <td>{{ a.http_title or '—' }}</td>
+          <td class="small">{% if a.http_tech %}{{ a.http_tech|json_list|join(' · ') }}{% else %}—{% endif %}</td>
+          <td class="small">{{ a.program_names or '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}<p class="muted">No assets matched.</p>{% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>CVE / findings ({{ finding_results|length }})</h2>
+      <a href="{{ url_for('findings', q=q) }}">Open in findings search →</a>
+    </div>
+    {% if finding_results %}
+    <div class="table-scroll">
+    <table class="data compact">
+      <thead><tr><th>Severity</th><th>CVE</th><th>Template / name</th><th>Host</th><th>Programs</th><th>First seen</th></tr></thead>
+      <tbody>
+      {% for f in finding_results %}
+        <tr>
+          <td><span class="badge sev-{{ f.severity|sev_class }}">{{ f.severity }}</span></td>
+          <td class="small">{% if f.cve_id %}{% for cve in f.cve_id.split(',') %}<a href="https://nvd.nist.gov/vuln/detail/{{ cve|trim }}" target="_blank" rel="noopener noreferrer">{{ cve|trim }}</a>{% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}—{% endif %}</td>
+          <td><code>{{ f.template_id }}</code><br><span class="small">{{ f.name }}</span></td>
+          <td><a href="{{ url_for('asset_detail', aid=f.asset_id) }}">{{ f.host }}</a></td>
+          <td class="small">{{ f.program_names or '—' }}</td>
+          <td class="small nowrap">{{ f.first_seen }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}<p class="muted">No findings matched.</p>{% endif %}
+  </section>
+{% else %}
+  <section class="panel">
+    <h2>What you can search</h2>
+    <ul class="plain-list">
+      <li><strong>CVE ID</strong> — e.g. <code>CVE-2024-3400</code>: finds nuclei findings with that CVE, then the host and its programs.</li>
+      <li><strong>Subdomain</strong> — e.g. <code>api.example.com</code> or just <code>example</code>: finds assets, HTTP titles, tech and their programs.</li>
+      <li><strong>Program</strong> — e.g. <code>acme</code> or <code>hackerone</code>: finds programs whose scope/assets/findings mention the term.</li>
+      <li><strong>Technology</strong> — e.g. <code>wordpress</code>, <code>nginx</code>, <code>cloudflare</code>: matches stored httpx tech and server strings.</li>
+    </ul>
+  </section>
+{% endif %}
+{% endblock %}

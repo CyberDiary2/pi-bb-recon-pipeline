@@ -1,0 +1,19 @@
+[Unit]
+Description=BBRecon LAN dashboard (waitress)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/bbrecon
+EnvironmentFile=-%h/bbrecon/config/env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -m waitress --listen=0.0.0.0:8080 --threads=6 dashboard.app:app
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

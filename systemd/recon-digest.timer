@@ -1,0 +1,12 @@
+[Unit]
+Description=Timer for BBRecon: daily 24h digest
+
+[Timer]
+OnCalendar=*-*-* 08:00:00
+Persistent=true
+RandomizedDelaySec=5m
+AccuracySec=1min
+Unit=recon-digest.service
+
+[Install]
+WantedBy=timers.target

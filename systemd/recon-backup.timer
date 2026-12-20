@@ -1,0 +1,12 @@
+[Unit]
+Description=Timer for BBRecon: daily backup at 03:30
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+RandomizedDelaySec=10m
+AccuracySec=1min
+Unit=recon-backup.service
+
+[Install]
+WantedBy=timers.target

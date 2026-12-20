@@ -1,0 +1,13 @@
+[Unit]
+Description=Timer for BBRecon: enrich assets every 30 minutes
+
+[Timer]
+OnCalendar=*:0/30
+Persistent=true
+OnBootSec=4min
+RandomizedDelaySec=60s
+AccuracySec=1min
+Unit=recon-enrich.service
+
+[Install]
+WantedBy=timers.target

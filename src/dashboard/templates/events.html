@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Events{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Events</h1>
+    <p class="muted">New live/resolved hosts, DNS changes, host down/up transitions, HTTP changes, and nuclei findings. Discord/ntfy delivery is tracked in the last column.</p>
+  </div>
+</div>
+
+<form class="filter-bar" method="get" action="{{ url_for('events') }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Title, host, detail">
+  <select name="severity" aria-label="Severity">
+    <option value="">Any severity</option>
+    {% for s in severities %}<option value="{{ s }}" {% if severity == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <select name="event_type" aria-label="Event type">
+    <option value="">Any type</option>
+    {% for t in event_types %}<option value="{{ t }}" {% if event_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+  </select>
+  <label class="check"><input type="checkbox" name="unnotified" value="1" {% if unnotified %}checked{% endif %}> Unnotified only</label>
+  <button type="submit">Filter</button>
+  {% if q or severity or event_type or unnotified %}<a class="button-link" href="{{ url_for('events') }}">Reset</a>{% endif %}
+</form>
+
+<div class="panel">
+  {% include "_event_table.html" %}
+</div>
+{% include "_pagination.html" %}
+{% endblock %}

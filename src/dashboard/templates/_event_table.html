@@ -1,0 +1,29 @@
+{% if events %}
+<div class="table-scroll">
+<table class="data compact">
+  <thead>
+    <tr><th>When (UTC)</th><th>Severity</th><th>Type</th><th>Event</th><th>Host / Program</th><th>Alerted</th></tr>
+  </thead>
+  <tbody>
+  {% for ev in events %}
+    <tr>
+      <td class="nowrap small">{{ ev.created_at }}</td>
+      <td><span class="badge sev-{{ ev.severity|sev_class }}">{{ ev.severity }}</span></td>
+      <td class="nowrap small"><code>{{ ev.event_type }}</code></td>
+      <td>
+        <strong>{{ ev.title }}</strong>
+        {% if ev.detail %}<details><summary>detail</summary><pre>{{ ev.detail|pretty_json }}</pre></details>{% endif %}
+      </td>
+      <td>
+        {% if ev.host %}<a href="{{ url_for('asset_detail', aid=ev.asset_id) }}">{{ ev.host }}</a><br>{% endif %}
+        {% if ev.program_id %}<a class="small" href="{{ url_for('program_detail', pid=ev.program_id) }}">{{ ev.program_name }}</a>{% if ev.platform %} <span class="muted small">({{ ev.platform }})</span>{% endif %}{% endif %}
+      </td>
+      <td class="nowrap small">{% if ev.notified_at %}✓ {{ ev.notified_at }}{% else %}<span class="muted">—</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No events recorded yet.</p>
+{% endif %}

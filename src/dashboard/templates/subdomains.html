@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Subdomains{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Subdomains / assets</h1>
+    <p class="muted">Passively discovered hosts from CT monitor files, subfinder, and Cisco Umbrella Investigate, enriched with DNS and HTTP data.</p>
+  </div>
+</div>
+
+<form class="filter-bar" method="get" action="{{ url_for('subdomains') }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Host substring, e.g. api.example.com or dev">
+  <select name="status" aria-label="Status">
+    <option value="">Any status</option>
+    {% for s in ['live', 'resolved', 'queued', 'dead', 'passive', 'new', 'ignored'] %}
+      <option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>
+    {% endfor %}
+  </select>
+  <select name="program_id" aria-label="Program">
+    <option value="">Any program</option>
+    {% for p in programs %}
+      <option value="{{ p.id }}" {% if program_id == p.id|string %}selected{% endif %}>{% if p.active %}● {% endif %}{{ p.name }} ({{ p.platform }})</option>
+    {% endfor %}
+  </select>
+  <select name="source" aria-label="Source">
+    <option value="">Any source</option>
+    {% for s in sources %}<option value="{{ s }}" {% if source == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+  {% if q or status or program_id or source %}<a class="button-link" href="{{ url_for('subdomains') }}">Reset</a>{% endif %}
+</form>
+
+{% if assets %}
+<div class="table-scroll">
+<table class="data compact">
+  <thead><tr><th>Host</th><th>Status</th><th>HTTP</th><th>Title</th><th>Technology / server</th><th>Programs</th><th>Sources</th><th>Last seen</th></tr></thead>
+  <tbody>
+  {% for a in assets %}
+    <tr>
+      <td><a class="strong-link" href="{{ url_for('asset_detail', aid=a.id) }}">{{ a.host }}</a>
+        {% if a.tls_issuer %}<br><span class="small muted">TLS: {{ a.tls_issuer }}</span>{% endif %}
+      </td>
+      <td><span class="badge status-{{ a.status|status_class }}">{{ a.status }}</span></td>
+      <td class="num">{% if a.http_status %}{{ a.http_status }}{% else %}—{% endif %}</td>
+      <td>{% if a.http_url %}<a href="{{ a.http_url }}" target="_blank" rel="noopener noreferrer">{{ a.http_title or a.http_url }}</a>{% else %}—{% endif %}</td>
+      <td class="small">{% if a.http_tech %}{{ a.http_tech|json_list|join(' · ') }}{% endif %}{% if a.http_server %} <span class="muted">[{{ a.http_server }}]</span>{% endif %}</td>
+      <td class="small">{{ a.program_names or '—' }}</td>
+      <td class="small">{{ a.sources or '—' }}</td>
+      <td class="small nowrap">{{ a.last_seen }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "_pagination.html" %}
+{% else %}
+<p class="empty">No assets matched. Ingest CT output with <code>pipeline.py ingest-ct</code> after activating at least one program.</p>
+{% endif %}
+{% endblock %}

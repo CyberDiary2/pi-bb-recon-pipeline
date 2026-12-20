@@ -1,0 +1,17 @@
+[Unit]
+Description=BBRecon: rate-limited curated nuclei scan on live assets
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/bbrecon
+EnvironmentFile=-%h/bbrecon/config/env
+Environment=PYTHONUNBUFFERED=1
+Environment=PATH=%h/go/bin:/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 %h/bbrecon/bbrecon/pipeline.py nuclei
+TimeoutStartSec=5400
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+PrivateTmp=true

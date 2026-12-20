@@ -1,0 +1,13 @@
+pycache/
+*.py[cod]
+.venv/
+config/env
+**/webhook.env
+data/
+backups/
+reports/
+*.db
+*.db-wal
+*.db-shm
+*.log
+.DS_Store

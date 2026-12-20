@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ program.name }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ url_for('programs') }}">Programs</a> / {{ program.name }}</p>
+<div class="page-head">
+  <div>
+    <h1>{{ program.name }}
+      {% if program.active %}<span class="badge active">active</span>{% else %}<span class="badge inactive">inactive</span>{% endif %}
+      {% if program.paid %}<span class="badge subtle">paid</span>{% else %}<span class="badge subtle">VDP</span>{% endif %}
+    </h1>
+    <p class="muted">
+      {{ program.platform }}
+      {% if program.url %} · <a href="{{ program.url }}" target="_blank" rel="noopener noreferrer">{{ program.url }}</a>{% endif %}
+    </p>
+    {% if program.notes %}<p>{{ program.notes }}</p>{% endif %}
+  </div>
+  <div class="head-actions">
+    <a class="button-link" href="{{ url_for('subdomains', program_id=program.id) }}">Subdomains</a>
+    <a class="button-link" href="{{ url_for('findings', program_id=program.id) }}">Findings</a>
+  </div>
+</div>
+
+<section class="stat-grid small-grid">
+  <div class="stat-card static"><span class="stat-label">Scope apexes</span><span class="stat-value">{{ stats.scopes }}</span></div>
+  <div class="stat-card static"><span class="stat-label">Assets</span><span class="stat-value">{{ stats.assets }}</span></div>
+  <div class="stat-card static"><span class="stat-label">Live</span><span class="stat-value">{{ stats.live }}</span></div>
+  <div class="stat-card static"><span class="stat-label">Findings</span><span class="stat-value">{{ stats.findings }}</span></div>
+  <div class="stat-card static"><span class="stat-label">Distinct CVEs</span><span class="stat-value">{{ stats.cves }}</span></div>
+</section>
+
+<section class="panel">
+  <h2>In-scope root domains ({{ scopes|length }})</h2>
+  {% if scopes %}
+  <div class="pill-row">
+    {% for s in scopes %}<a class="pill" href="{{ url_for('subdomains', q=s.apex, program_id=program.id) }}">{{ s.apex }}</a>{% endfor %}
+  </div>
+  {% else %}<p class="muted">No domain scopes imported for this program.</p>{% endif %}
+  <p class="hint">Only hosts under these apexes (and not in <code>config/excludes.txt</code>) are stored or actively probed. Activate with:<br><code>python3 ~/bbrecon/bbrecon/pipeline.py set-active {{ program.name }}</code></p>
+</section>
+
+<section class="panel">
+  <h2>Findings ({{ findings|length }}{% if stats.findings > findings|length %}+{% endif %})</h2>
+  {% if findings %}
+  <div class="table-scroll">
+  <table class="data compact">
+    <thead><tr><th>Severity</th><th>CVE</th><th>Template</th><th>Host</th><th>Matched at</th><th>First seen</th></tr></thead>
+    <tbody>
+    {% for f in findings %}
+      <tr>
+        <td><span class="badge sev-{{ f.severity|sev_class }}">{{ f.severity }}</span></td>
+        <td class="small">{% if f.cve_id %}{% for cve in f.cve_id.split(',') %}<a href="https://nvd.nist.gov/vuln/detail/{{ cve|trim }}" target="_blank" rel="noopener noreferrer">{{ cve|trim }}</a>{% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}—{% endif %}</td>
+        <td><code>{{ f.template_id }}</code></td>
+        <td><a href="{{ url_for('asset_detail', aid=f.asset_id) }}">{{ f.host }}</a></td>
+        <td class="small wrap">{{ f.matched_at }}</td>
+        <td class="small nowrap">{{ f.first_seen }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="muted">No findings for this program yet.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>Assets ({{ assets|length }}{% if stats.assets > assets|length %}+{% endif %})</h2>
+  {% if assets %}
+  <div class="table-scroll">
+  <table class="data compact">
+    <thead><tr><th>Host</th><th>Status</th><th>HTTP</th><th>Title / tech</th><th>Sources</th><th>Last seen</th></tr></thead>
+    <tbody>
+    {% for a in assets %}
+      <tr>
+        <td><a href="{{ url_for('asset_detail', aid=a.id) }}">{{ a.host }}</a>{% if a.resolved_ips %}<br><span class="small muted">{{ a.resolved_ips|json_list|join(', ') }}</span>{% endif %}</td>
+        <td><span class="badge status-{{ a.status|status_class }}">{{ a.status }}</span></td>
+        <td class="num">{{ a.http_status or '—' }}</td>
+        <td>{{ a.http_title or '' }}{% if a.http_tech %}<br><span class="tech">{{ a.http_tech|json_list|join(' · ') }}</span>{% endif %}</td>
+        <td class="small">{{ a.sources or '' }}</td>
+        <td class="small nowrap">{{ a.last_seen }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="muted">No assets recorded for this program yet. Activate it, then run ingest/enrichment or wait for the timers.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>Events</h2>
+  {% include "_event_table.html" %}
+</section>
+{% endblock %}

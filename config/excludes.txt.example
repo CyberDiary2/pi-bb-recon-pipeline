@@ -1,0 +1,10 @@
+# Out-of-scope / noisy suffixes. One lowercase domain per line.
+# A host is excluded when it equals a suffix or ends with ".<suffix>".
+# Start by copying ~/bugbounty/ct-monitor/deny_suffixes.txt here, then add
+# out-of-scope domains from each program's policy.
+# Do NOT add multi-tenant suffixes like github.io or ddns.net unless every
+# tenant is out of scope; scope apexes in programs.json are already tenant-level.
+amazonaws.com
+cloudfront.net
+azurewebsites.net
+windows.net

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Overview</h1>
+    <p class="muted">Always-on attack-surface state from CT logs, passive sources, Umbrella, DNS/HTTP probes and nuclei.</p>
+  </div>
+  <form class="inline-search" action="{{ url_for('search') }}" method="get">
+    <input type="search" name="q" placeholder="CVE-2024-…, api.example.com, wordpress">
+    <button type="submit">Search everything</button>
+  </form>
+</div>
+
+<section class="stat-grid">
+  <a class="stat-card" href="{{ url_for('programs', status='active') }}">
+    <span class="stat-label">Active programs</span>
+    <span class="stat-value">{{ counts.active_programs }}</span>
+    <span class="stat-sub">{{ counts.programs }} total in scope registry</span>
+  </a>
+  <a class="stat-card" href="{{ url_for('subdomains', status='live') }}">
+    <span class="stat-label">Live hosts</span>
+    <span class="stat-value">{{ counts.live }}</span>
+    <span class="stat-sub">{{ counts.assets }} assets total</span>
+  </a>
+  <a class="stat-card" href="{{ url_for('findings') }}">
+    <span class="stat-label">Findings</span>
+    <span class="stat-value">{{ counts.findings }}</span>
+    <span class="stat-sub">{{ counts.cves }} distinct CVE IDs</span>
+  </a>
+  <a class="stat-card" href="{{ url_for('events') }}">
+    <span class="stat-label">Events (24h)</span>
+    <span class="stat-value">{{ counts.events_24h }}</span>
+    <span class="stat-sub">{{ counts.queued }} queued · {{ counts.resolved }} resolved · {{ counts.dead }} dead</span>
+  </a>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <h2>Findings by severity</h2>
+    {% if severity_counts %}
+      <div class="pill-row">
+      {% for row in severity_counts %}
+        <a class="badge sev-{{ row.severity|sev_class }}" href="{{ url_for('findings', severity=row.severity) }}">{{ row.severity }}: {{ row.c }}</a>
+      {% endfor %}
+      </div>
+    {% else %}<p class="muted">No nuclei findings yet.</p>{% endif %}
+    <h3>Discovery sources</h3>
+    {% if source_counts %}
+      <div class="pill-row">
+      {% for row in source_counts %}
+        <a class="pill" href="{{ url_for('subdomains', source=row.source) }}">{{ row.source }} <b>{{ row.c }}</b></a>
+      {% endfor %}
+      </div>
+    {% else %}<p class="muted">No assets ingested. Run <code>ingest-ct</code> after activating programs.</p>{% endif %}
+    <h3>Active programs</h3>
+    {% if active_programs %}
+      <ul class="plain-list">
+      {% for p in active_programs %}
+        <li>
+          <a href="{{ url_for('program_detail', pid=p.id) }}">{{ p.name }}</a>
+          <span class="muted small">{{ p.platform }} · {{ p.asset_count }} assets</span>
+        </li>
+      {% endfor %}
+      </ul>
+      <p><a href="{{ url_for('programs', status='active') }}">All active programs →</a></p>
+    {% else %}
+      <p class="muted">No active programs. Activate a shortlist from the CLI: <code>pipeline.py set-active &lt;name-or-url&gt;</code>.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Top findings</h2>
+    {% if top_findings %}
+    <div class="table-scroll">
+    <table class="data compact">
+      <thead><tr><th>Severity</th><th>Finding</th><th>Host</th><th>CVE</th></tr></thead>
+      <tbody>
+      {% for f in top_findings %}
+        <tr>
+          <td><span class="badge sev-{{ f.severity|sev_class }}">{{ f.severity }}</span></td>
+          <td><code>{{ f.template_id }}</code><br><span class="small">{{ f.name }}</span></td>
+          <td><a href="{{ url_for('asset_detail', aid=f.asset_id) }}">{{ f.host }}</a></td>
+          <td class="small">{% if f.cve_id %}{% for cve in f.cve_id.split(',') %}<a href="https://nvd.nist.gov/vuln/detail/{{ cve|trim }}" target="_blank" rel="noopener noreferrer">{{ cve|trim }}</a>{% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}—{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}<p class="muted">No findings yet. The nuclei timer scans active-program live hosts after enrichment.</p>{% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Recent events</h2>
+    <a href="{{ url_for('events') }}">All events →</a>
+  </div>
+  {% include "_event_table.html" %}
+</section>
+
+<section class="panel">
+  <h2>Recent pipeline runs</h2>
+  {% if runs %}
+  <div class="table-scroll">
+  <table class="data compact">
+    <thead><tr><th>Kind</th><th>Started (UTC)</th><th>Finished</th><th>Status</th><th>Stats</th></tr></thead>
+    <tbody>
+    {% for r in runs %}
+      <tr>
+        <td><code>{{ r.kind }}</code></td>
+        <td class="small nowrap">{{ r.started_at }}</td>
+        <td class="small nowrap">{{ r.finished_at or '—' }}</td>
+        <td><span class="badge status-{{ r.status }}">{{ r.status }}</span></td>
+        <td class="small"><code class="wrap-json">{{ r.stats or '' }}</code></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="muted">No runs recorded.</p>{% endif %}
+</section>
+{% endblock %}

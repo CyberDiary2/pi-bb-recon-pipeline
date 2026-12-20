@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}CVEs & findings{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>CVEs &amp; findings</h1>
+    <p class="muted">Nuclei findings for active-program assets. CVE IDs are extracted from template classification and linked to NVD. This is not a full CVE database — it only shows what was detected on your in-scope assets.</p>
+  </div>
+</div>
+
+<form class="filter-bar" method="get" action="{{ url_for('findings') }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="CVE-2024-…, template ID, finding name, host">
+  <select name="severity" aria-label="Severity">
+    <option value="">Any severity</option>
+    {% for s in severities %}<option value="{{ s }}" {% if severity == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <select name="program_id" aria-label="Program">
+    <option value="">Any program</option>
+    {% for p in programs %}
+      <option value="{{ p.id }}" {% if program_id == p.id|string %}selected{% endif %}>{% if p.active %}● {% endif %}{{ p.name }} ({{ p.platform }})</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+  {% if q or severity or program_id %}<a class="button-link" href="{{ url_for('findings') }}">Reset</a>{% endif %}
+</form>
+
+{% if findings %}
+<div class="table-scroll">
+<table class="data compact">
+  <thead><tr><th>Severity</th><th>CVE</th><th>Template / name</th><th>Host</th><th>Matched at</th><th>Programs</th><th>First / last seen</th></tr></thead>
+  <tbody>
+  {% for f in findings %}
+    <tr>
+      <td><span class="badge sev-{{ f.severity|sev_class }}">{{ f.severity }}</span></td>
+      <td class="small nowrap">{% if f.cve_id %}{% for cve in f.cve_id.split(',') %}<a href="https://nvd.nist.gov/vuln/detail/{{ cve|trim }}" target="_blank" rel="noopener noreferrer">{{ cve|trim }}</a>{% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}—{% endif %}</td>
+      <td><code>{{ f.template_id }}</code><br><span class="small">{{ f.name }}</span>{% if f.extracted %}<br><span class="small muted">extracted: {{ f.extracted }}</span>{% endif %}</td>
+      <td><a href="{{ url_for('asset_detail', aid=f.asset_id) }}">{{ f.host }}</a><br><span class="small muted">asset {{ f.asset_status }}</span></td>
+      <td class="small wrap">{{ f.matched_at }}</td>
+      <td class="small">{{ f.program_names or '—' }}</td>
+      <td class="small nowrap">{{ f.first_seen }}<br>{{ f.last_seen }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "_pagination.html" %}
+{% else %}
+<p class="empty">No findings matched. Run <code>pipeline.py nuclei</code> after enrichment has marked some hosts <code>live</code>.</p>
+{% endif %}
+{% endblock %}

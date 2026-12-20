@@ -1,0 +1,14 @@
+[Unit]
+Description=BBRecon: write and send the 24h markdown digest
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/bbrecon
+EnvironmentFile=-%h/bbrecon/config/env
+Environment=PYTHONUNBUFFERED=1
+Environment=PATH=%h/go/bin:/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 %h/bbrecon/bbrecon/pipeline.py digest --send
+TimeoutStartSec=300
+PrivateTmp=true

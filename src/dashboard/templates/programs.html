@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Programs{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Programs</h1>
+    <p class="muted">Search by program name, platform, URL, scope apex, discovered subdomain, CVE, header finding, or technology string.</p>
+  </div>
+</div>
+
+<form class="filter-bar" method="get" action="{{ url_for('programs') }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="e.g. CVE-2024-3400, api.example.com, wordpress, hackerone">
+  <select name="status" aria-label="Status">
+    <option value="all" {% if status == 'all' %}selected{% endif %}>All programs</option>
+    <option value="active" {% if status == 'active' %}selected{% endif %}>Active only</option>
+    <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive only</option>
+  </select>
+  <button type="submit">Filter</button>
+  {% if q or status != 'all' %}<a class="button-link" href="{{ url_for('programs') }}">Reset</a>{% endif %}
+</form>
+
+{% for note in notes %}<p class="notice">{{ note }}</p>{% endfor %}
+
+{% if programs %}
+<div class="table-scroll">
+<table class="data">
+  <thead>
+    <tr><th>Program</th><th>Platform</th><th>State</th><th>Scopes</th><th>Assets</th><th>Findings</th><th>Sample scope apexes</th></tr>
+  </thead>
+  <tbody>
+  {% for p in programs %}
+    <tr>
+      <td>
+        <a class="strong-link" href="{{ url_for('program_detail', pid=p.id) }}">{{ p.name }}</a>
+        {% if p.paid %}<span class="badge subtle">paid</span>{% else %}<span class="badge subtle">VDP</span>{% endif %}
+        {% if p.url %}<br><span class="small muted">{{ p.url }}</span>{% endif %}
+      </td>
+      <td>{{ p.platform }}</td>
+      <td>{% if p.active %}<span class="badge active">active</span>{% else %}<span class="badge inactive">inactive</span>{% endif %}</td>
+      <td class="num">{{ p.scope_count }}</td>
+      <td class="num">{{ p.asset_count }}{% if p.live_count %} <span class="muted small">({{ p.live_count }} live)</span>{% endif %}</td>
+      <td class="num">{% if p.finding_count %}<a href="{{ url_for('findings', program_id=p.id) }}">{{ p.finding_count }}</a>{% else %}0{% endif %}</td>
+      <td class="small"><code>{{ p.sample_scopes or '—' }}</code></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "_pagination.html" %}
+{% else %}
+<p class="empty">No programs matched.{% if q %} Try a shorter substring, an apex like <code>example.com</code>, or a CVE like <code>CVE-2024-1234</code>.{% endif %}</p>
+{% endif %}
+{% endblock %}

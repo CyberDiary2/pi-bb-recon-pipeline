@@ -1,0 +1,12 @@
+[Unit]
+Description=Timer for BBRecon: daily Cisco Umbrella subdomain fetch
+
+[Timer]
+OnCalendar=*-*-* 05:45:00
+Persistent=true
+RandomizedDelaySec=20m
+AccuracySec=1min
+Unit=recon-umbrella.service
+
+[Install]
+WantedBy=timers.target
